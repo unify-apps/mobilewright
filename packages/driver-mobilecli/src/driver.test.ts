@@ -1,3 +1,4 @@
+// Changed by UnifyApps (see FORK.md): tests for the checked state read from an element's value.
 import { test, expect } from '@playwright/test';
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -583,5 +584,45 @@ test.describe('keyboard RPC calls', () => {
     await driver.hideKeyboard();
 
     expect(timeouts).toEqual([60_000]);
+  });
+});
+
+test.describe('getViewHierarchy() checked state', () => {
+  async function checkedStates(elements: Array<{ type: string; value?: string; checked?: boolean }>): Promise<Array<boolean | undefined>> {
+    const driver = createDriverWithSession({ platform: 'ios', deviceType: 'simulator' });
+    recordRpc(driver, { 'device.dump.ui': { elements } });
+    const nodes = await driver.getViewHierarchy();
+    return nodes.map((node) => node.isChecked);
+  }
+
+  // React Native 0.83 on iOS reports a checkbox's or radio button's state only in its value,
+  // and mobilecli 1.0.24 sets `checked` only for a switch
+  test('reads an iOS checkbox or radio button as checked from its value', async () => {
+    const states = await checkedStates([
+      { type: 'Other', value: 'checkbox, checked' },
+      { type: 'Button', value: 'radio button, checked' },
+    ]);
+
+    expect(states).toEqual([true, true]);
+  });
+
+  test('reads "unchecked", and "checked" inside other words, as not checked', async () => {
+    const states = await checkedStates([
+      { type: 'Other', value: 'checkbox, unchecked' },
+      { type: 'Button', value: 'radio button, unchecked' },
+      { type: 'TextField', value: 'checked twice' },
+      { type: 'Other' },
+    ]);
+
+    expect(states).toEqual([false, false, false, false]);
+  });
+
+  test('keeps the checked state mobilecli sends over the value', async () => {
+    const states = await checkedStates([
+      { type: 'Switch', value: '1', checked: true },
+      { type: 'CheckBox', value: 'checkbox, checked', checked: false },
+    ]);
+
+    expect(states).toEqual([true, false]);
   });
 });

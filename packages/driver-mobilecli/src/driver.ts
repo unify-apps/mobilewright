@@ -1,3 +1,4 @@
+// Changed by UnifyApps (see FORK.md): an element's checked state is also read from its value.
 import createDebug from 'debug';
 import { execFileSync } from 'node:child_process';
 import { existsSync, openSync, readSync, closeSync } from 'node:fs';
@@ -170,6 +171,12 @@ function toDeviceState(value: string): DeviceState {
   return VALID_DEVICE_STATES.has(value) ? value as DeviceState : 'offline';
 }
 
+// mobilecli sets `checked` on iOS only for a switch. React Native writes a checkbox's or radio
+// button's state into its value instead, as "checkbox, checked" or "radio button, unchecked".
+function valueSaysChecked(value: string | undefined): boolean {
+  return value?.split(',').some((part) => part.trim() === 'checked') ?? false;
+}
+
 function elementToViewNode(el: MobilecliElement): ViewNode {
   const bounds = el.rect ?? { x: 0, y: 0, width: 0, height: 0 };
   return {
@@ -183,7 +190,7 @@ function elementToViewNode(el: MobilecliElement): ViewNode {
     isVisible: typeof el.visible === 'boolean' ? el.visible : bounds.width > 0 && bounds.height > 0,
     isEnabled: el.enabled ?? true,
     isSelected: typeof el.selected === 'boolean' ? el.selected : false,
-    isChecked: typeof el.checked === 'boolean' ? el.checked : false,
+    isChecked: typeof el.checked === 'boolean' ? el.checked : valueSaysChecked(el.value),
     isFocused: typeof el.focused === 'boolean' ? el.focused : false,
     bounds,
     children: el.children?.map(elementToViewNode) ?? [],

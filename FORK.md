@@ -10,5 +10,6 @@ The packages keep their names and are versioned `0.0.70-ua.1` (by upstream's own
 | --- | --- |
 | Builds inside www: TypeScript reads only this folder's `@types`, not www's, whose Bun types break the build | `tsconfig.json` |
 | Version `0.0.70-ua.1`; the cloud driver's User-Agent test accepts it | `package.json`, `packages/*/package.json`, `packages/driver-mobilenext/src/fleet-api.test.ts` |
+| iOS checkbox and radio button state: mobilecli sets `checked` on iOS only for a switch, and React Native writes a checkbox's or radio button's state into its value ("checkbox, checked", "radio button, unchecked"). When `checked` is missing, an element whose value has a comma-separated part that is exactly `checked` is reported checked, so `toBeChecked()`, `isChecked()`, `check()` and `uncheck()` work on iOS | `packages/driver-mobilecli/src/driver.ts`, `packages/driver-mobilecli/src/driver.test.ts` |
 
 How the phone runs build and install it, and how to drop it: [docs/test-studio-mobile-run/README.md](../../../docs/test-studio-mobile-run/README.md).
