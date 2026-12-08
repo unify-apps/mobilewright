@@ -1,6 +1,6 @@
 {
   "name": "mobilewright-monorepo",
-  "version": "0.0.1",
+  "version": "0.0.70-ua.1",
   "description": "Mobile device automation framework inspired by Playwright",
   "homepage": "https://mobilewright.dev",
   "license": "Apache-2.0",

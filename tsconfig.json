@@ -14,6 +14,7 @@
     "useUnknownInCatchVariables": false,
     "useDefineForClassFields": false,
     "skipLibCheck": true,
+    "typeRoots": ["./node_modules/@types"],
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,

@@ -1,6 +1,6 @@
 {
   "name": "@mobilewright/core",
-  "version": "0.0.1",
+  "version": "0.0.70-ua.1",
   "description": "Core API for Mobilewright mobile automation",
   "homepage": "https://mobilewright.dev",
   "license": "Apache-2.0",
@@ -29,7 +29,7 @@
     "dist"
   ],
   "dependencies": {
-    "@mobilewright/protocol": "^0.0.1",
+    "@mobilewright/protocol": "^0.0.70-ua.1",
     "debug": "^4.4.3",
     "playwright-core": "1.63.0"
   }

@@ -1,3 +1,4 @@
+// Changed by UnifyApps (see FORK.md): the User-Agent check accepts our 0.0.70-ua.1 version.
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -79,7 +80,7 @@ test('createSession posts to the sessions endpoint with a bearer token', async (
   expect(calls[0].method).toBe('POST');
   expect(calls[0].path).toBe('/api/v1/sessions');
   expect(calls[0].authorization).toBe('Bearer mob_test');
-  expect(calls[0].userAgent).toMatch(/^mobilewright\/\d+\.\d+\.\d+$/);
+  expect(calls[0].userAgent).toMatch(/^mobilewright\/\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/);
 });
 
 const IOS_FILTERS = [{ attribute: 'platform', operator: 'EQUALS', value: 'ios' }] as const;

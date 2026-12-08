@@ -1,6 +1,6 @@
 {
   "name": "@mobilewright/protocol",
-  "version": "0.0.1",
+  "version": "0.0.70-ua.1",
   "description": "Protocol interfaces for Mobilewright drivers",
   "homepage": "https://mobilewright.dev",
   "license": "Apache-2.0",

@@ -1,6 +1,6 @@
 {
   "name": "@mobilewright/test",
-  "version": "0.0.1",
+  "version": "0.0.70-ua.1",
   "description": "Test fixtures for Mobilewright",
   "homepage": "https://mobilewright.dev",
   "license": "Apache-2.0",
@@ -29,10 +29,10 @@
     "dist"
   ],
   "dependencies": {
-    "@mobilewright/core": "^0.0.1",
-    "@mobilewright/protocol": "^0.0.1",
+    "@mobilewright/core": "^0.0.70-ua.1",
+    "@mobilewright/protocol": "^0.0.70-ua.1",
     "@playwright/test": "1.63.0",
     "debug": "^4.4.3",
-    "mobilewright": "^0.0.1"
+    "mobilewright": "^0.0.70-ua.1"
   }
 }

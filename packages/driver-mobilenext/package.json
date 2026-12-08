@@ -1,6 +1,6 @@
 {
   "name": "@mobilewright/driver-mobilenext",
-  "version": "0.0.1",
+  "version": "0.0.70-ua.1",
   "description": "MobileNext driver for Mobilewright",
   "homepage": "https://mobilewright.dev",
   "license": "Apache-2.0",
@@ -29,7 +29,7 @@
     "dist"
   ],
   "dependencies": {
-    "@mobilewright/protocol": "^0.0.1",
+    "@mobilewright/protocol": "^0.0.70-ua.1",
     "debug": "^4.4.3",
     "ws": "^8.21.3"
   },
