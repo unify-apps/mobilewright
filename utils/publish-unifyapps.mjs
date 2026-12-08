@@ -70,7 +70,8 @@ try {
     console.log(`${dryRun ? 'dry run' : 'publishing'}: ${name}@${version} (packages/${folder})`);
     // a prerelease version needs an explicit tag; ours is the only line we publish
     const publishArgs = ['publish', '--access', 'public', '--tag', 'latest', '--ignore-scripts'];
-    process.stdout.write(run(dryRun ? [...publishArgs, '--dry-run'] : publishArgs, packageDir));
+    // the terminal's own stdio, so npm can ask for a one-time code or a browser login
+    execFileSync('npm', dryRun ? [...publishArgs, '--dry-run'] : publishArgs, { cwd: packageDir, stdio: 'inherit' });
   }
 } finally {
   rmSync(workDir, { recursive: true, force: true });
