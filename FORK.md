@@ -50,6 +50,6 @@ node utils/publish-unifyapps.mjs --dry-run
 node utils/publish-unifyapps.mjs
 ```
 
-Publishing needs an npm login with write access to `@unifyapps`. Do not push upstream's `v*` tags here: upstream's `publish.yml` would try to publish the `@mobilewright` names.
+Publishing needs an npm login with write access to `@unifyapps`. Without one, `node utils/publish-unifyapps.mjs --github-release` attaches the same packages, under upstream's names, to a GitHub release `ua-v<version>` of this repo, where a project installs them by URL: `"mobilewright": "https://github.com/unify-apps/mobilewright/releases/download/ua-v0.0.70-ua.1/mobilewright.tgz"`, and the same for `test.tgz`. The packages depend on each other by those URLs. Do not push upstream's `v*` tags here: upstream's `publish.yml` would try to publish the `@mobilewright` names.
 
 To drop the fork, once upstream releases these fixes, point the project back at upstream's `mobilewright` and `@mobilewright/test`.
