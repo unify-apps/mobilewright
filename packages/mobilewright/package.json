@@ -21,7 +21,7 @@
     "prepublishOnly": "tsc -b"
   },
   "bin": {
-    "mobilewright": "./dist/cli.js"
+    "mobilewright": "dist/cli.js"
   },
   "repository": {
     "type": "git",
