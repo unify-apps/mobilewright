@@ -730,8 +730,8 @@ test.describe('Locator', () => {
   test.describe('scrollIntoViewIfNeeded', () => {
     test('returns immediately without swiping when element is already in the viewport', async () => {
       const driver = createMockDriver(hierarchy);
-      // Submit button at x:20 y:100 w:200 h:50 — fully inside the 390×844 screen
-      const locator = new Locator(driver, { kind: 'label', value: 'Submit' });
+      // Email field at x:20 y:200 w:350 h:44: its centre is between the page title and the tab bar of the 390×844 screen
+      const locator = new Locator(driver, { kind: 'label', value: 'Email' });
 
       await locator.scrollIntoViewIfNeeded();
 
@@ -754,8 +754,8 @@ test.describe('Locator', () => {
       const locator = new Locator(driver, { kind: 'label', value: 'Far' });
       await locator.scrollIntoViewIfNeeded({ maxSwipes: 5 });
 
-      // bottomY of belowBounds = 900 + 44 = 944 > 844, so swipeDirectionToReveal returns 'up'
-      expect(driver._tracker.swipeCalls[0]).toEqual(['up']);
+      // the centre of belowBounds (922) is below the band the element has to reach, so the finger goes up
+      expect(driver._tracker.swipeCalls[0][0]).toBe('up');
     });
 
     test('swipes down when the element is above the visible viewport', async () => {
@@ -774,8 +774,8 @@ test.describe('Locator', () => {
       const locator = new Locator(driver, { kind: 'label', value: 'Far' });
       await locator.scrollIntoViewIfNeeded({ maxSwipes: 5 });
 
-      // bottomY of aboveBounds = -200 + 44 = -156, not > 844, so swipeDirectionToReveal returns 'down'
-      expect(driver._tracker.swipeCalls[0]).toEqual(['down']);
+      // the centre of aboveBounds (-178) is above the band, so the finger goes down
+      expect(driver._tracker.swipeCalls[0][0]).toBe('down');
     });
 
     test('throws LocatorError when element never enters the viewport within maxSwipes', async () => {
@@ -805,10 +805,65 @@ test.describe('Locator', () => {
       const locator = new Locator(driver, { kind: 'label', value: 'Far' });
       await locator.scrollIntoViewIfNeeded({ maxSwipes: 5 });
 
-      // Old code used centerY (844), which is not > 844, so it returned 'down' (wrong).
-      // Fixed code uses bottomY (866), which is > 844, so it returns 'up' (correct).
-      expect(driver._tracker.swipeCalls[0]).toEqual(['up']);
+      // The centre (844) is at the screen's bottom edge, below the band, so the finger goes up
+      expect(driver._tracker.swipeCalls[0][0]).toBe('up');
     });
+
+    // the tree after each swipe so far, the last one staying once the swipes run past it;
+    // null leaves the element out, as mobilecli's iOS dump does for a node above the screen
+    function treeAfterSwipes(driver: ReturnType<typeof createMockDriver>, elementYs: Array<number | null>): void {
+      driver.getViewHierarchy = async () => {
+        const y = elementYs[Math.min(driver._tracker.swipeCalls.length, elementYs.length - 1)];
+        const children = y === null ? [] : [node({ type: 'Button', label: 'Far', bounds: { x: 0, y, width: 390, height: 44 } })];
+        return [node({ type: 'Window', children })];
+      };
+    }
+
+    test('drags an element under the page title down to the middle of the screen', async () => {
+      const driver = createMockDriver([]);
+      treeAfterSwipes(driver, [40, 400]);
+
+      await new Locator(driver, { kind: 'label', value: 'Far' }).scrollIntoViewIfNeeded();
+
+      expect(driver._tracker.swipeCalls.map((call) => call[0])).toEqual(['down']);
+    });
+
+    test('turns back for an element a swipe carried off the top of the screen', async () => {
+      const driver = createMockDriver([]);
+      treeAfterSwipes(driver, [900, null, 400]);
+
+      await new Locator(driver, { kind: 'label', value: 'Far' }).scrollIntoViewIfNeeded();
+
+      expect(driver._tracker.swipeCalls.map((call) => call[0])).toEqual(['up', 'down']);
+    });
+
+    test('drags slowly, never more than a third of the screen, while the element is near', async () => {
+      const driver = createMockDriver([]);
+      treeAfterSwipes(driver, [1500, 400]);
+
+      await new Locator(driver, { kind: 'label', value: 'Far' }).scrollIntoViewIfNeeded();
+
+      const [, swipe] = driver._tracker.swipeCalls[0];
+      expect(swipe).toMatchObject({ duration: 1000 });
+      expect(swipe.distance).toBeLessThanOrEqual(844 / 3);
+    });
+
+    for (const { platform, marginX } of [
+      { platform: 'ios' as const, marginX: 390 - 10 },
+      // Android keeps the screen's right edge for its back gesture
+      { platform: 'android' as const, marginX: Math.round(390 * 0.88) },
+    ]) {
+      test(`on ${platform}, retries a drag that moved nothing near the right edge, at x ${marginX}`, async () => {
+        const driver = createMockDriver([]);
+        // the second drag lands on a block that keeps the gesture, so the page stays at 1700
+        treeAfterSwipes(driver, [2000, 1700, 1700, 400]);
+
+        await new Locator(driver, { kind: 'label', value: 'Far' }, { platform }).scrollIntoViewIfNeeded();
+
+        const startXs = driver._tracker.swipeCalls.map((call) => call[1]?.startX);
+        expect(startXs).toEqual([195, 195, marginX]);
+      });
+    }
   });
 
   test.describe('screenshot', () => {

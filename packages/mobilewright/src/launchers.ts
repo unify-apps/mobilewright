@@ -1,3 +1,4 @@
+// Changed by UnifyApps (see FORK.md): connectDevice tells the screen's locators the device's platform.
 import type { Platform, DeviceInfo, DeviceType, DeviceSettings, MobilewrightDriver } from '@mobilewright/protocol';
 import { Device } from '@mobilewright/core';
 import { MobilecliDriver, DEFAULT_URL } from '@mobilewright/driver-mobilecli';
@@ -53,6 +54,7 @@ export async function connectDevice(params: ConnectDeviceParams): Promise<Device
   const driver = params.driver ?? new MobilecliDriver({ url: params.url });
   const device = new Device(driver, {
     locatorDefaults: {
+      platform: params.platform,
       ...(params.actionTimeout !== undefined && { timeout: params.actionTimeout }),
       ...(params.expectTimeout !== undefined && { expectTimeout: params.expectTimeout }),
     },

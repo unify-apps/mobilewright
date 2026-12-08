@@ -1,7 +1,9 @@
-import type { MobilewrightDriver, ViewNode, Bounds, SwipeDirection, ScreenSize } from '@mobilewright/protocol';
+// Changed by UnifyApps (see FORK.md): scrollIntoViewIfNeeded() scrolls steadily (steady-scroll.ts).
+import type { MobilewrightDriver, ViewNode, Bounds, SwipeDirection, Platform } from '@mobilewright/protocol';
 import { queryAll, matchesRole, type LocatorStrategy, type Role } from './query-engine.js';
 import { sleep } from './sleep.js';
 import { runStep, type StepLocation } from './stackTrace.js';
+import { scrollSteadily } from './steady-scroll.js';
 
 export type StepFn = (title: string, fn: () => Promise<unknown>, location: StepLocation | undefined) => Promise<unknown>;
 
@@ -11,6 +13,8 @@ export interface LocatorOptions {
   stabilityDelay?: number;
   /** Default timeout for expect() assertions on this locator, in ms. */
   expectTimeout?: number;
+  /** The device's platform; scrollIntoViewIfNeeded() gives Android more time and keeps off its back-gesture edge. */
+  platform?: Platform;
 }
 
 export interface FilterOptions {
@@ -25,9 +29,9 @@ export interface FilterOptions {
 }
 
 export interface ScrollIntoViewOptions {
-  /** Maximum number of swipe attempts before giving up (default: 10) */
+  /** Maximum number of swipes before giving up (default: 60, 200 on Android); it also gives up after 100 s, 5 minutes on Android */
   maxSwipes?: number;
-  /** Swipe gesture direction — 'up' swipes up (scrolls content down), 'down' swipes down (scrolls content up). Default: 'up' */
+  /** Swipe direction while the element is not on the tree — 'up' swipes up (scrolls content down), 'down' swipes down (scrolls content up). Default: 'up' */
   direction?: 'up' | 'down';
 }
 
@@ -276,30 +280,20 @@ export class Locator {
     });
   }
 
+  /**
+   * Scroll until the element's centre is between the page title and the tab bar (15% to 82% of
+   * the screen), with slow drags that turn back when it is passed. Fails when the element is not
+   * on the page, or the page stops scrolling before it.
+   */
   async scrollIntoViewIfNeeded(opts?: ScrollIntoViewOptions): Promise<void> {
     return this._step('locator.scrollIntoViewIfNeeded()', async () => {
-      const maxSwipes = opts?.maxSwipes ?? 10;
-      const direction: SwipeDirection = opts?.direction ?? 'up';
-      const screenSize = await this.driver.getScreenSize();
-      const POST_SWIPE_SETTLE = 200;
-
-      for (let i = 0; i < maxSwipes; i++) {
-        const roots = await this.driver.getViewHierarchy();
-        const node = queryAll(roots, this.strategy)[0] ?? null;
-
-        if (node && isWithinViewport(node.bounds, screenSize)) {
-          return;
-        }
-
-        const swipeDirection = node ? swipeDirectionToReveal(node.bounds, screenSize) : direction;
-        await this.driver.swipe(swipeDirection);
-        await sleep(POST_SWIPE_SETTLE);
-      }
-
-      throw new LocatorError(
-        `Element not scrolled into view after ${maxSwipes} swipes`,
-        this.strategy,
+      const failure = await scrollSteadily(
+        { driver: this.driver, find: (roots) => queryAll(roots, this.strategy)[0] },
+        { direction: opts?.direction ?? 'up', platform: this.options.platform, maxSwipes: opts?.maxSwipes },
       );
+      if (failure) {
+        throw new LocatorError(failure, this.strategy);
+      }
     });
   }
 
@@ -551,23 +545,6 @@ function checkState(
     case 'disabled':
       return node !== null && !node.isEnabled;
   }
-}
-
-function isWithinViewport(bounds: Bounds, screen: ScreenSize): boolean {
-  return bounds.y >= 0
-    && bounds.y + bounds.height <= screen.height
-    && bounds.x >= 0
-    && bounds.x + bounds.width <= screen.width;
-}
-
-function swipeDirectionToReveal(bounds: Bounds, screen: ScreenSize): SwipeDirection {
-  const bottomY = bounds.y + bounds.height;
-  // Element extends below the viewport → swipe up (scroll down) to reveal it
-  if (bottomY > screen.height) {
-    return 'up';
-  }
-  // Element is above the viewport → swipe down (scroll up) to reveal it
-  return 'down';
 }
 
 export class LocatorError extends Error {
